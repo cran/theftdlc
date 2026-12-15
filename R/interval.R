@@ -47,14 +47,14 @@ interval <- function(data, metric = c("accuracy", "precision", "recall", "f1"),
                      by_set = TRUE, type = c("sd", "se", "quantile"),
                      interval = NULL, model_type = c("main", "null")){
 
+  if(identical(type, "qt")){
+    type <- "se" # Catches old argument specification for t-distribution before match.arg() would reject it
+  }
+
   type <- match.arg(type)
   metric <- match.arg(metric)
   model_type <- match.arg(model_type)
   '%ni%' <- Negate('%in%')
-
-  if(type == "qt"){
-    type <- "se" # Catches old argument specification for t-distribution
-  }
 
   # Check args
 
@@ -131,7 +131,7 @@ interval <- function(data, metric = c("accuracy", "precision", "recall", "f1"),
     intervals <- intervals %>%
       dplyr::filter(model_type == model_type_str) %>%
       dplyr::reframe(.mean = mean(.data$values),
-                     interval_width = stats::qt(interval, (n_samps - 1)) * stats::sd(.data$values) / sqrt(n_samps),
+                     interval_width = stats::qt((1 + interval) / 2, (n_samps - 1)) * stats::sd(.data$values) / sqrt(n_samps),
                      .lower = .data$.mean - .data$interval_width,
                      .upper = .data$.mean + .data$interval_width,
                      .by = !!rlang::sym(grouper)) %>%
@@ -154,7 +154,7 @@ interval <- function(data, metric = c("accuracy", "precision", "recall", "f1"),
                      .by = !!rlang::sym(grouper))
   }
 
-  intervals <- structure(intervals, class = c("interval_calculations", "data.frame"))
+  intervals <- structure(intervals, class = c("interval_calculations", "data.frame"), metric = metric)
   return(intervals)
 }
 

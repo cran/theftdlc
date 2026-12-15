@@ -61,7 +61,7 @@ cluster <- function(data, norm_method = c("zScore", "Sigmoid", "RobustSigmoid", 
   normed <- filtered %>%
     dplyr::select(c(.data$id, .data$names, .data$values, .data$feature_set)) %>%
     tidyr::drop_na() %>%
-    dplyr::group_by(.data$names) %>%
+    dplyr::group_by(.data$feature_set, .data$names) %>% # Same-named features from different sets are normalized separately
     dplyr::mutate(values = normaliseR::normalise(.data$values, norm_method = norm_method, unit_int = unit_int)) %>%
     dplyr::ungroup() %>%
     tidyr::drop_na() %>%
@@ -96,7 +96,7 @@ cluster <- function(data, norm_method = c("zScore", "Sigmoid", "RobustSigmoid", 
   n_samples_omitted <- n_samples - n_samples_after
   if (n_features_omitted > 0) {message(paste(n_features_omitted, "features omitted due to NAs", sep = " "))}
   if (n_samples_omitted > 0) {message(paste(n_samples_omitted, "samples omitted due to NAs", sep = " "))}
-  set.seed(seed)
+  withr::local_seed(seed) # Restores the caller's RNG state on exit
 
   if(clust_method == "kmeans"){
 

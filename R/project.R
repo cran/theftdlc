@@ -39,24 +39,27 @@ project <- function(data, norm_method = c("zScore", "Sigmoid", "RobustSigmoid", 
                     na_removal = c("feature","sample"), seed = 123, ...){
 
   stopifnot(inherits(data, "feature_calculations") == TRUE)
+
+  # Translate old argument values from {theft} before match.arg() would reject them
+
+  if(identical(low_dim_method, "t-SNE")){
+    low_dim_method <- "tSNE"
+  }
+
+  if(identical(norm_method, "z-score")){
+    norm_method <- "zScore"
+  }
+
   norm_method <- match.arg(norm_method)
   low_dim_method <- match.arg(low_dim_method)
   na_removal <- match.arg(na_removal)
-
-  if(low_dim_method == "t-SNE"){
-    low_dim_method <- "tSNE" # Old version from {theft}
-  }
-
-  if(norm_method == "z-score"){
-    norm_method <- "zScore" # Old version from {theft}
-  }
 
   #------------------- Normalise data -------------------
 
   normed <- data %>%
     dplyr::select(c(.data$id, .data$names, .data$values, .data$feature_set)) %>%
     tidyr::drop_na() %>%
-    dplyr::group_by(.data$names) %>%
+    dplyr::group_by(.data$feature_set, .data$names) %>% # Same-named features from different sets are normalized separately
     dplyr::mutate(values = normaliseR::normalise(.data$values, norm_method = norm_method, unit_int = unit_int)) %>%
     dplyr::ungroup() %>%
     tidyr::drop_na() %>%
@@ -91,12 +94,12 @@ project <- function(data, norm_method = c("zScore", "Sigmoid", "RobustSigmoid", 
   n_samples_omitted <- n_samples - n_samples_after
   if (n_features_omitted > 0) {message(paste(n_features_omitted, "features omitted due to NAs", sep = " "))}
   if (n_samples_omitted > 0) {message(paste(n_samples_omitted, "samples omitted due to NAs", sep = " "))}
-  set.seed(seed)
+  withr::local_seed(seed) # Restores the caller's RNG state on exit
 
   if(low_dim_method == "PCA"){
 
     fits <- wide_data %>%
-      stats::prcomp(center = FALSE, scale. = FALSE, ...)
+      stats::prcomp(center = TRUE, scale. = FALSE, ...)
 
     projected <- fits
 
@@ -136,7 +139,10 @@ project <- function(data, norm_method = c("zScore", "Sigmoid", "RobustSigmoid", 
       MASS::isoMDS(k = 2, ...)
 
     projected <- fits$points %>%
-      tibble::as_tibble()
+      as.data.frame() %>%
+      tibble::rownames_to_column(var = "id") %>%
+      dplyr::rename(.fitted1 = 2,
+                    .fitted2 = 3)
 
     id_ref <- wide_data %>%
       tibble::rownames_to_column(var = "id") %>%
@@ -151,7 +157,10 @@ project <- function(data, norm_method = c("zScore", "Sigmoid", "RobustSigmoid", 
       MASS::sammon(k = 2, ...)
 
     projected <- fits$points %>%
-      tibble::as_tibble()
+      as.data.frame() %>%
+      tibble::rownames_to_column(var = "id") %>%
+      dplyr::rename(.fitted1 = 2,
+                    .fitted2 = 3)
 
     id_ref <- wide_data %>%
       tibble::rownames_to_column(var = "id") %>%

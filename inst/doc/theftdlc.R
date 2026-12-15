@@ -127,7 +127,8 @@ feature_matrix2 <- calculate_features(data = simData,
 set_classifiers <- classify(feature_matrix2,
                             by_set = TRUE,
                             n_resamples = 5,
-                            use_null = TRUE)
+                            use_null = TRUE,
+                            add_all_features = TRUE)
 
 head(set_classifiers)
 
@@ -141,12 +142,12 @@ feature_clusters <- cluster(feature_matrix, k = 6)
 
 ## ----message = FALSE, warning = FALSE-----------------------------------------
 feature_clusters$Data %>%
-    dplyr::filter(names %in% c("CO_HistogramAMI_even_2_5", 
-                               "DN_OutlierInclude_p_001_mdrmd")) %>%
+    dplyr::filter(names %in% c("DN_HistogramMode_5",
+                               "CO_FirstMin_ac")) %>%
     tidyr::pivot_wider(id_cols = c("id", "group", "cluster"), 
                        names_from = "names", values_from = "values") %>%
-    ggplot2::ggplot(ggplot2::aes(x = CO_HistogramAMI_even_2_5, 
-                                 DN_OutlierInclude_p_001_mdrmd, 
+    ggplot2::ggplot(ggplot2::aes(x = DN_HistogramMode_5,
+                                 y = CO_FirstMin_ac, 
                                  colour = as.factor(cluster))) +
     ggplot2::stat_ellipse(ggplot2::aes(fill = as.factor(cluster)), geom = "polygon", alpha = 0.2) +
     ggplot2::geom_point() +

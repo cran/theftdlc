@@ -53,8 +53,8 @@ compare_features <- function(data, metric = c("accuracy", "precision", "recall",
 
   hypothesis <- match.arg(hypothesis)
 
-  if(hypothesis %ni% c("null", "pairwise")){
-    stop("hypothesis must be one of: 'null' or 'pairwise'. If 'null', input data requires null estimates which can be obtained through setting 'use_null = TRUE' in tsfeature_classifier")
+  if(hypothesis == "null" && !("Null" %in% data$ClassificationResults$model_type)){
+    stop("hypothesis = 'null' requires null model results, which can be obtained through setting 'use_null = TRUE' in classify. Use hypothesis = 'pairwise' to compare main models with each other instead.")
   }
 
   # Check workers
@@ -81,7 +81,8 @@ compare_features <- function(data, metric = c("accuracy", "precision", "recall",
 
       if(is_parallel){
 
-        future::plan(future::multisession, workers = n_workers)
+        old_plan <- future::plan(future::multisession, workers = n_workers)
+        on.exit(future::plan(old_plan), add = TRUE) # Restore the caller's plan
 
         results <- 1:nrow(iters) %>%
           furrr::future_map_dfr(~ stat_test(data$ClassificationResults, iters, .x, by_set = by_set,
@@ -112,7 +113,8 @@ compare_features <- function(data, metric = c("accuracy", "precision", "recall",
 
       if(is_parallel){
 
-        future::plan(future::multisession, workers = n_workers)
+        old_plan <- future::plan(future::multisession, workers = n_workers)
+        on.exit(future::plan(old_plan), add = TRUE) # Restore the caller's plan
 
         results <- 1:nrow(iters) %>%
           furrr::future_map_dfr(~ stat_test(data$ClassificationResults, iters, .x, by_set = by_set,
@@ -138,7 +140,8 @@ compare_features <- function(data, metric = c("accuracy", "precision", "recall",
 
       if(is_parallel){
 
-        future::plan(future::multisession, workers = n_workers)
+        old_plan <- future::plan(future::multisession, workers = n_workers)
+        on.exit(future::plan(old_plan), add = TRUE) # Restore the caller's plan
 
         results <- 1:nrow(iters) %>%
           furrr::future_map_dfr(~ stat_test(data$ClassificationResults, iters, .x, by_set = by_set,
@@ -170,7 +173,8 @@ compare_features <- function(data, metric = c("accuracy", "precision", "recall",
 
       if(is_parallel){
 
-        future::plan(future::multisession, workers = n_workers)
+        old_plan <- future::plan(future::multisession, workers = n_workers)
+        on.exit(future::plan(old_plan), add = TRUE) # Restore the caller's plan
 
         results <- 1:nrow(iters) %>%
           furrr::future_map_dfr(~ stat_test(data$ClassificationResults, iters, .x, by_set = by_set,
